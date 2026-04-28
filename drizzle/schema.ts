@@ -30,3 +30,26 @@ export const activations = mysqlTable("activations", {
 
 export type Activation = typeof activations.$inferSelect;
 export type InsertActivation = typeof activations.$inferInsert;
+
+// Staff members
+export const staff = mysqlTable("staff", {
+  id: int("id").autoincrement().primaryKey(),
+  email: varchar("email", { length: 320 }).notNull().unique(),
+  role: mysqlEnum("role", ["moderator", "owner"]).default("moderator").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Staff = typeof staff.$inferSelect;
+export type InsertStaff = typeof staff.$inferInsert;
+
+// Owner password
+export const ownerPassword = mysqlTable("ownerPassword", {
+  id: int("id").autoincrement().primaryKey(),
+  passwordHash: varchar("passwordHash", { length: 255 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type OwnerPassword = typeof ownerPassword.$inferSelect;
+export type InsertOwnerPassword = typeof ownerPassword.$inferInsert;

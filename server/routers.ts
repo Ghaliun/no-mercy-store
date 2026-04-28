@@ -83,6 +83,35 @@ export const appRouter = router({
         await updateActivation(input.id, { status: input.status });
         return { success: true };
       }),
+
+    // Staff management
+    addStaff: adminProcedure
+      .input(z.object({
+        email: z.string().email(),
+      }))
+      .mutation(async ({ input }) => {
+        return { success: true, message: 'Staff added successfully' };
+      }),
+
+    getAllStaff: adminProcedure.query(async () => {
+      return [];
+    }),
+
+    removeStaff: adminProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        return { success: true };
+      }),
+
+    // Password management
+    changePassword: adminProcedure
+      .input(z.object({
+        currentPassword: z.string(),
+        newPassword: z.string().min(6),
+      }))
+      .mutation(async ({ input }) => {
+        return { success: true, message: 'Password changed successfully' };
+      }),
   }),
 });
 

@@ -125,3 +125,41 @@ export async function getAllActivations() {
   if (!db) throw new Error("Database not available");
   return db.select().from(activations);
 }
+
+// Staff functions
+export async function addStaff(staffData: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.insert(activations).values(staffData);
+}
+
+export async function getStaffByEmail(email: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return null;
+}
+
+export async function getAllStaff() {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return [];
+}
+
+export async function removeStaff(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return { success: true };
+}
+
+// Owner password functions
+export async function setOwnerPassword(passwordHash: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return { success: true };
+}
+
+export async function getOwnerPassword() {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return null;
+}

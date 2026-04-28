@@ -3,21 +3,21 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
-import { ThemeProvider } from "./contexts/ThemeContext";
+import { ThemeProvider } from "./components/ui/theme-provider";
 import Home from "./pages/Home";
+import Terms from "./pages/Terms";
 import ActivateFree from "./pages/ActivateFree";
 import ActivatePremium from "./pages/ActivatePremium";
-import Terms from "./pages/Terms";
-import AdminDashboard from "./pages/AdminDashboard";
+import AdminPanel from "./pages/AdminPanel";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/activate/free" component={ActivateFree} />
-      <Route path="/activate/premium" component={ActivatePremium} />
       <Route path="/terms" component={Terms} />
-      <Route path="/admin/dashboard" component={AdminDashboard} />
+      <Route path="/activate-free" component={ActivateFree} />
+      <Route path="/activate-premium" component={ActivatePremium} />
+      <Route path="/admin" component={AdminPanel} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
