@@ -5,6 +5,7 @@ import { useLocation } from "wouter";
 import { useState } from "react";
 import { toast } from "sonner";
 import { getLoginUrl } from "@/const";
+import { trpc } from "@/lib/trpc";
 
 export default function Activate() {
   const { user, loading } = useAuth();
@@ -15,6 +16,7 @@ export default function Activate() {
     phone: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const createActivationMutation = trpc.activation.create.useMutation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,7 +27,11 @@ export default function Activate() {
 
     setIsSubmitting(true);
     try {
-      // TODO: Add API call to create activation request
+      await createActivationMutation.mutateAsync({
+        characterName: formData.characterName,
+        email: formData.email,
+        phone: formData.phone,
+      });
       toast.success("Activation request submitted! We'll review it shortly.");
       setFormData({ characterName: "", email: "", phone: "" });
       setTimeout(() => setLocation("/"), 2000);
@@ -168,10 +174,10 @@ export default function Activate() {
                 <div className="flex gap-4">
                   <Button
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || createActivationMutation.isPending}
                     className="flex-1 bg-red-600 hover:bg-red-700"
                   >
-                    {isSubmitting ? "Submitting..." : "Submit Activation Request"}
+                    {isSubmitting || createActivationMutation.isPending ? "Submitting..." : "Submit Activation Request"}
                   </Button>
                   <Button
                     type="button"

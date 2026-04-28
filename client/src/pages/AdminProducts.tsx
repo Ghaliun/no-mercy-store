@@ -10,7 +10,9 @@ export default function AdminProducts() {
   const { data: products, isLoading, refetch } = trpc.admin.products.useQuery();
   const createProductMutation = trpc.admin.createProduct.useMutation();
   const updateProductMutation = trpc.admin.updateProduct.useMutation();
+  const deleteProductMutation = trpc.admin.deleteProduct.useMutation();
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -22,16 +24,50 @@ export default function AdminProducts() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await createProductMutation.mutateAsync({
-        ...formData,
-        price: Math.round(formData.price * 100), // Convert to cents
-      });
-      toast.success("Product created successfully");
+      if (editingId) {
+        await updateProductMutation.mutateAsync({
+          id: editingId,
+          ...formData,
+          price: Math.round(formData.price * 100),
+        });
+        toast.success("Product updated successfully");
+        setEditingId(null);
+      } else {
+        await createProductMutation.mutateAsync({
+          ...formData,
+          price: Math.round(formData.price * 100),
+        });
+        toast.success("Product created successfully");
+      }
       setFormData({ name: "", description: "", price: 0, category: "", image: "" });
       setShowForm(false);
       refetch();
     } catch (error) {
-      toast.error("Failed to create product");
+      toast.error(editingId ? "Failed to update product" : "Failed to create product");
+    }
+  };
+
+  const handleEdit = (product: any) => {
+    setFormData({
+      name: product.name,
+      description: product.description,
+      price: product.price / 100,
+      category: product.category,
+      image: product.image,
+    });
+    setEditingId(product.id);
+    setShowForm(true);
+  };
+
+  const handleDelete = async (id: number) => {
+    if (confirm("Are you sure you want to delete this product?")) {
+      try {
+        await deleteProductMutation.mutateAsync({ id });
+        toast.success("Product deleted successfully");
+        refetch();
+      } catch (error) {
+        toast.error("Failed to delete product");
+      }
     }
   };
 
@@ -147,12 +183,20 @@ export default function AdminProducts() {
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
-                        <Edit2 className="h-4 w-4" />
-                      </Button>
-                      <Button size="sm" className="bg-red-600 hover:bg-red-700">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => handleEdit(product)}
+                    className="bg-blue-600 hover:bg-blue-700"
+                  >
+                    <Edit2 className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => handleDelete(product.id)}
+                    className="bg-red-600 hover:bg-red-700"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                     </div>
                   </div>
                 </CardContent>

@@ -1,10 +1,11 @@
 import { COOKIE_NAME } from "@shared/const";
+import { eq } from "drizzle-orm";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { getOrderStats, getUserStats, getOrders, getProducts, createProduct, updateProduct, updateOrderStatus, getActivations, updateActivationStatus, createRank, getRanksByUserId } from "./db";
+import { getOrderStats, getUserStats, getOrders, getProducts, createProduct, updateProduct, deleteProduct, updateOrderStatus, getActivations, updateActivationStatus, createActivation, createRank, getRanksByUserId } from "./db";
 
 export const appRouter = router({
   system: systemRouter,
@@ -121,6 +122,16 @@ export const appRouter = router({
         return updateProduct(id, updateData);
       }),
 
+    // Delete product
+    deleteProduct: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+        }
+        return deleteProduct(input.id);
+      }),
+
     // Assign rank to user
     assignRank: protectedProcedure
       .input(z.object({
@@ -154,6 +165,28 @@ export const appRouter = router({
   // Public procedures
   products: router({
     list: publicProcedure.query(() => getProducts()),
+  }),
+
+  // Activation procedures
+  activation: router({
+    create: protectedProcedure
+      .input(z.object({
+        characterName: z.string(),
+        email: z.string().email(),
+        phone: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (!ctx.user) {
+          throw new TRPCError({ code: 'UNAUTHORIZED', message: 'User must be logged in' });
+        }
+        return createActivation({
+          userId: ctx.user.id,
+          characterName: input.characterName,
+          email: input.email,
+          phone: input.phone,
+          status: 'pending',
+        });
+      }),
   }),
 });
 

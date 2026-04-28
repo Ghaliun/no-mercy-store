@@ -116,6 +116,12 @@ export async function updateProduct(id: number, product: Partial<InsertProduct>)
   return db.update(products).set(product).where(eq(products.id, id));
 }
 
+export async function deleteProduct(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.delete(products).where(eq(products.id, id));
+}
+
 // Orders queries
 export async function getOrders() {
   const db = await getDb();
