@@ -1,109 +1,113 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { ArrowRight, CheckCircle } from "lucide-react";
 import { useLocation } from "wouter";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Zap } from "lucide-react";
 
 export default function ActivatePremium() {
   const [, setLocation] = useLocation();
   const [discordUsername, setDiscordUsername] = useState("");
-  const [discordId, setDiscordId] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!discordUsername || !discordId) {
-      toast.error("يرجى ملء جميع الحقول");
+    if (!discordUsername.trim()) {
+      toast.error("الرجاء إدخال اسم المستخدم");
       return;
     }
-
-    setLoading(true);
-    try {
-      // سيتم ربط Stripe هنا لاحقاً
-      toast.info("جاري تحويلك إلى نظام الدفع...");
-      setTimeout(() => {
-        toast.success("سيتم فتح نافذة الدفع قريباً");
-      }, 1000);
-    } catch (error: any) {
-      toast.error(error.message || "حدث خطأ");
-    } finally {
-      setLoading(false);
-    }
+    setSubmitted(true);
+    toast.success("تم استقبال طلبك! سيتم التواصل معك عبر Discord");
+    setTimeout(() => setLocation("/"), 3000);
   };
 
+  if (submitted) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center p-4">
+        <Card className="bg-slate-900 border-slate-800 max-w-md w-full p-8 text-center">
+          <CheckCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-white mb-2">تم بنجاح!</h2>
+          <p className="text-slate-400 mb-6">
+            تم استقبال طلب التفعيل الفوري. سيتم التواصل معك عبر تكيت في Discord.
+          </p>
+          <p className="text-xs text-slate-500">سيتم تحويلك للصفحة الرئيسية...</p>
+        </Card>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white">
-      <div className="max-w-2xl mx-auto px-4 py-20">
-        <Button
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+      {/* Back Button */}
+      <div className="container mx-auto px-4 py-4">
+        <Button 
+          variant="ghost"
           onClick={() => setLocation("/")}
-          variant="outline"
-          className="mb-8"
+          className="text-slate-400 hover:text-white"
         >
-          <ArrowLeft className="w-4 h-4 mr-2" />
+          <ArrowRight className="w-4 h-4 mr-2" />
           العودة
         </Button>
+      </div>
 
-        <Card className="bg-slate-800/50 border-slate-700 p-8">
-          <div className="text-center mb-8">
-            <div className="flex justify-center mb-4">
-              <Zap className="w-16 h-16 text-red-600" />
-            </div>
-            <h1 className="text-4xl font-bold mb-2">تفعيل فوري (Premium)</h1>
-            <p className="text-gray-400">احصل على رتبة مميزة فوراً مقابل $5</p>
-          </div>
+      {/* Form */}
+      <div className="container mx-auto px-4 py-12 max-w-md">
+        <Card className="bg-slate-900 border-slate-800 p-8">
+          <h1 className="text-3xl font-bold text-white mb-2">تفعيل فوري</h1>
+          <p className="text-slate-400 mb-2">احصل على رتبة Premium مميزة</p>
+          <p className="text-red-500 font-semibold mb-6">$5</p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label className="block text-sm font-medium mb-2">اسم المستخدم على Discord</label>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                اسم المستخدم Discord
+              </label>
               <Input
                 type="text"
-                placeholder="مثال: YourUsername"
+                placeholder="مثال: YourUsername#1234"
                 value={discordUsername}
                 onChange={(e) => setDiscordUsername(e.target.value)}
-                className="bg-slate-700 border-slate-600"
-                disabled={loading}
+                className="bg-slate-800 border-slate-700"
               />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Discord ID</label>
-              <Input
-                type="text"
-                placeholder="مثال: 123456789012345678"
-                value={discordId}
-                onChange={(e) => setDiscordId(e.target.value)}
-                className="bg-slate-700 border-slate-600"
-                disabled={loading}
-              />
-              <p className="text-xs text-gray-400 mt-2">كيفية الحصول على Discord ID: فعّل Developer Mode وانقر بزر الماوس الأيمن على اسمك</p>
-            </div>
-
-            <div className="bg-red-900/20 border border-red-600/30 rounded-lg p-4 space-y-2">
-              <h3 className="font-bold text-red-500">ماذا ستحصل:</h3>
-              <ul className="text-sm space-y-1">
-                <li>✓ رتبة Premium مميزة في السيرفر</li>
-                <li>✓ أولويات خاصة</li>
-                <li>✓ دعم فني أولوي</li>
-                <li>✓ تفعيل فوري بدون انتظار</li>
-              </ul>
-            </div>
-
-            <div className="bg-yellow-900/20 border border-yellow-600/30 rounded-lg p-4">
-              <p className="text-sm text-yellow-300">
-                ⚠️ <strong>تنبيه:</strong> المنتج غير قابل للاسترجاع. تأكد من بيانات Discord الخاصة بك قبل الدفع.
+              <p className="text-xs text-slate-500 mt-2">
+                يمكنك العثور على اسمك في إعدادات Discord
               </p>
             </div>
 
-            <Button
+            <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 space-y-2">
+              <div className="flex gap-2">
+                <CheckCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-red-400">رتبة Premium مميزة</p>
+              </div>
+              <div className="flex gap-2">
+                <CheckCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-red-400">الدفع عبر تكيت Discord</p>
+              </div>
+              <div className="flex gap-2">
+                <CheckCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-red-400">تفعيل فوري بدون انتظار</p>
+              </div>
+            </div>
+
+            <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4">
+              <p className="text-xs text-yellow-400">
+                ⚠️ المنتج غير قابل للاسترجاع
+              </p>
+            </div>
+
+            <Button 
               type="submit"
-              className="w-full bg-red-600 hover:bg-red-700 text-lg py-6"
-              disabled={loading}
+              className="w-full bg-red-600 hover:bg-red-700 text-white"
+              size="lg"
             >
-              {loading ? "جاري المعالجة..." : "متابعة الدفع - $5"}
+              طلب التفعيل الفوري - $5
             </Button>
           </form>
+
+          <p className="text-xs text-slate-500 text-center mt-6">
+            بالضغط على الزر، أنت توافق على القوانين والشروط
+          </p>
         </Card>
       </div>
     </div>
