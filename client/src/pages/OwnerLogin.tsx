@@ -10,7 +10,12 @@ import { trpc } from "@/lib/trpc";
 export default function OwnerLogin() {
   const [, setLocation] = useLocation();
   const [password, setPassword] = useState("");
+  const [accessCode, setAccessCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+
+  // Access code - change this to your secret code
+  const OWNER_ACCESS_CODE = "no-mercy-owner-2024";
 
   const loginMutation = trpc.ownerAuth.login.useMutation({
     onSuccess: () => {
@@ -21,6 +26,18 @@ export default function OwnerLogin() {
       toast.error(error.message || "فشل تسجيل الدخول");
     },
   });
+
+  const handleAccessCodeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (accessCode === OWNER_ACCESS_CODE) {
+      setShowPasswordForm(true);
+      setAccessCode("");
+    } else {
+      toast.error("رمز الوصول غير صحيح");
+      setAccessCode("");
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,33 +71,65 @@ export default function OwnerLogin() {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
-                كلمة المرور
-              </label>
-              <Input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="bg-slate-800 border-slate-700"
-                disabled={isLoading}
-              />
-            </div>
+          {!showPasswordForm ? (
+            <form onSubmit={handleAccessCodeSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  رمز الوصول
+                </label>
+                <Input
+                  type="password"
+                  placeholder="أدخل رمز الوصول"
+                  value={accessCode}
+                  onChange={(e) => setAccessCode(e.target.value)}
+                  className="bg-slate-800 border-slate-700"
+                />
+              </div>
 
-            <Button
-              type="submit"
-              className="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2"
-              disabled={isLoading}
-            >
-              {isLoading ? "جاري تسجيل الدخول..." : "تسجيل دخول"}
-            </Button>
-          </form>
+              <Button
+                type="submit"
+                className="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2"
+              >
+                التحقق
+              </Button>
+            </form>
+          ) : (
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  كلمة المرور
+                </label>
+                <Input
+                  type="password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="bg-slate-800 border-slate-700"
+                  disabled={isLoading}
+                />
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2"
+                disabled={isLoading}
+              >
+                {isLoading ? "جاري تسجيل الدخول..." : "تسجيل دخول"}
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => setShowPasswordForm(false)}
+              >
+                العودة
+              </Button>
+            </form>
+          )}
 
           {/* Footer */}
           <p className="text-center text-slate-400 text-sm mt-6">
-            لا تملك حساب؟{" "}
             <button
               onClick={() => setLocation("/")}
               className="text-red-500 hover:text-red-400 font-medium"
