@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, products, InsertProduct, Product, orders, InsertOrder, Order, activations, InsertActivation, Activation, ranks, InsertRank, Rank } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -89,4 +89,106 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// Products queries
+export async function getProducts() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(products).where(eq(products.active, 1));
+}
+
+export async function getProductById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(products).where(eq(products.id, id)).limit(1);
+  return result[0];
+}
+
+export async function createProduct(product: InsertProduct) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(products).values(product);
+  return result;
+}
+
+export async function updateProduct(id: number, product: Partial<InsertProduct>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.update(products).set(product).where(eq(products.id, id));
+}
+
+// Orders queries
+export async function getOrders() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(orders);
+}
+
+export async function getOrdersByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(orders).where(eq(orders.userId, userId));
+}
+
+export async function createOrder(order: InsertOrder) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.insert(orders).values(order);
+}
+
+export async function updateOrderStatus(id: number, status: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.update(orders).set({ status: status as any }).where(eq(orders.id, id));
+}
+
+// Activations queries
+export async function getActivations() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(activations);
+}
+
+export async function createActivation(activation: InsertActivation) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.insert(activations).values(activation);
+}
+
+export async function updateActivationStatus(id: number, status: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.update(activations).set({ status: status as any }).where(eq(activations.id, id));
+}
+
+// Ranks queries
+export async function getRanksByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(ranks).where(eq(ranks.userId, userId));
+}
+
+export async function createRank(rank: InsertRank) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.insert(ranks).values(rank);
+}
+
+// Statistics queries
+export async function getOrderStats() {
+  const db = await getDb();
+  if (!db) return { totalOrders: 0, totalRevenue: 0, completedOrders: 0 };
+  const allOrders = await db.select().from(orders);
+  const totalOrders = allOrders.length;
+  const totalRevenue = allOrders.reduce((sum, order) => sum + order.totalPrice, 0);
+  const completedOrders = allOrders.filter(order => order.status === 'completed').length;
+  return { totalOrders, totalRevenue, completedOrders };
+}
+
+export async function getUserStats() {
+  const db = await getDb();
+  if (!db) return { totalUsers: 0 };
+  const allUsers = await db.select().from(users);
+  return { totalUsers: allUsers.length };
+}
+
+

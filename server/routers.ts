@@ -1,10 +1,12 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import { getOrderStats, getUserStats, getOrders, getProducts, createProduct, updateProduct, updateOrderStatus, getActivations, updateActivationStatus, createRank, getRanksByUserId } from "./db";
 
 export const appRouter = router({
-    // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
@@ -17,12 +19,142 @@ export const appRouter = router({
     }),
   }),
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  // Admin-only procedures
+  admin: router({
+    // Dashboard statistics
+    stats: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+      }
+      const orderStats = await getOrderStats();
+      const userStats = await getUserStats();
+      return {
+        totalOrders: orderStats.totalOrders,
+        totalRevenue: orderStats.totalRevenue,
+        completedOrders: orderStats.completedOrders,
+        totalUsers: userStats.totalUsers,
+      };
+    }),
+
+    // Get all orders
+    orders: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+      }
+      return getOrders();
+    }),
+
+    // Update order status
+    updateOrderStatus: protectedProcedure
+      .input(z.object({ orderId: z.number(), status: z.enum(['pending', 'completed', 'cancelled']) }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+        }
+        return updateOrderStatus(input.orderId, input.status);
+      }),
+
+    // Get all activations
+    activations: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+      }
+      return getActivations();
+    }),
+
+    // Update activation status
+    updateActivationStatus: protectedProcedure
+      .input(z.object({ activationId: z.number(), status: z.enum(['pending', 'approved', 'rejected']) }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+        }
+        return updateActivationStatus(input.activationId, input.status);
+      }),
+
+    // Get all products
+    products: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+      }
+      return getProducts();
+    }),
+
+    // Create product
+    createProduct: protectedProcedure
+      .input(z.object({
+        name: z.string(),
+        description: z.string().optional(),
+        price: z.number(),
+        category: z.string(),
+        image: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+        }
+        return createProduct({
+          name: input.name,
+          description: input.description,
+          price: input.price,
+          category: input.category,
+          image: input.image,
+          active: 1,
+        });
+      }),
+
+    // Update product
+    updateProduct: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        name: z.string().optional(),
+        description: z.string().optional(),
+        price: z.number().optional(),
+        category: z.string().optional(),
+        image: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+        }
+        const { id, ...updateData } = input;
+        return updateProduct(id, updateData);
+      }),
+
+    // Assign rank to user
+    assignRank: protectedProcedure
+      .input(z.object({
+        userId: z.number(),
+        rankName: z.string(),
+        reason: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+        }
+        return createRank({
+          userId: input.userId,
+          rankName: input.rankName,
+          assignedBy: ctx.user.id,
+          reason: input.reason,
+        });
+      }),
+
+    // Get user ranks
+    getUserRanks: protectedProcedure
+      .input(z.object({ userId: z.number() }))
+      .query(async ({ ctx, input }) => {
+        if (ctx.user.role !== 'admin') {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+        }
+        return getRanksByUserId(input.userId);
+      }),
+  }),
+
+  // Public procedures
+  products: router({
+    list: publicProcedure.query(() => getProducts()),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
