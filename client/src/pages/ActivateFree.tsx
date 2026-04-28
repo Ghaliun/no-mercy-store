@@ -30,13 +30,20 @@ export default function ActivateFree() {
         discordId,
       });
       setSuccess(true);
-      toast.success("تم طلب التفعيل بنجاح! سيتم إضافة الرتبة قريباً.");
+      toast.success("تم طلب التفعيل بنجاح!");
       setTimeout(() => setLocation("/"), 3000);
     } catch (error: any) {
-      toast.error(error.message || "حدث خطأ");
+      toast.error(error.message || "حدث خطأ في الطلب");
+      console.error("Error:", error);
     } finally {
       setLoading(false);
     }
+  };
+
+  const openDiscordTicket = () => {
+    // فتح قناة التكاتيع في Discord
+    window.open("https://discord.com", "_blank");
+    toast.info("انقر على قناة التكاتيع في السيرفر");
   };
 
   return (
@@ -62,6 +69,7 @@ export default function ActivateFree() {
               <CheckCircle className="w-16 h-16 text-green-500 mx-auto" />
               <h2 className="text-2xl font-bold text-green-500">تم بنجاح!</h2>
               <p className="text-gray-300">تم استقبال طلبك. سيتم إضافة الرتبة إلى حسابك قريباً.</p>
+              <p className="text-sm text-gray-400">سيتم تحويلك للصفحة الرئيسية...</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -87,7 +95,9 @@ export default function ActivateFree() {
                   className="bg-slate-700 border-slate-600"
                   disabled={loading}
                 />
-                <p className="text-xs text-gray-400 mt-2">كيفية الحصول على Discord ID: فعّل Developer Mode وانقر بزر الماوس الأيمن على اسمك</p>
+                <p className="text-xs text-gray-400 mt-2">
+                  كيفية الحصول على Discord ID: فعّل Developer Mode (User Settings → Advanced → Developer Mode) وانقر بزر الماوس الأيمن على اسمك واختر "Copy User ID"
+                </p>
               </div>
 
               <div className="bg-green-900/20 border border-green-600/30 rounded-lg p-4">
@@ -106,6 +116,24 @@ export default function ActivateFree() {
                 disabled={loading}
               >
                 {loading ? "جاري المعالجة..." : "طلب التفعيل المجاني"}
+              </Button>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-slate-700"></div>
+                </div>
+                <div className="relative flex justify-center text-sm">
+                  <span className="px-2 bg-slate-800/50 text-gray-400">أو</span>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                onClick={openDiscordTicket}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-lg py-6"
+                disabled={loading}
+              >
+                فتح تكيت في Discord
               </Button>
             </form>
           )}
