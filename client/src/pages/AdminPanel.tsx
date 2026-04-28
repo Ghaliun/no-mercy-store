@@ -131,16 +131,7 @@ export default function AdminPanel() {
           >
             إدارة الموظفين
           </button>
-          <button
-            onClick={() => setActiveTab("password")}
-            className={`pb-3 px-4 font-medium transition ${
-              activeTab === "password"
-                ? "text-white border-b-2 border-red-500"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            تغيير كلمة المرور
-          </button>
+
         </div>
 
         {/* Tab Content */}
@@ -197,49 +188,7 @@ export default function AdminPanel() {
           </div>
         )}
 
-        {activeTab === "password" && (
-          <Card className="bg-slate-900 border-slate-800 p-8 max-w-md">
-            <h2 className="text-2xl font-bold text-white mb-6">تغيير كلمة المرور</h2>
-            <form onSubmit={handleChangePassword} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  كلمة المرور الحالية
-                </label>
-                <Input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="bg-slate-800 border-slate-700"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  كلمة المرور الجديدة
-                </label>
-                <Input
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="bg-slate-800 border-slate-700"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  تأكيد كلمة المرور
-                </label>
-                <Input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="bg-slate-800 border-slate-700"
-                />
-              </div>
-              <Button className="w-full bg-blue-600 hover:bg-blue-700">
-                تحديث كلمة المرور
-              </Button>
-            </form>
-          </Card>
-        )}
+
       </div>
     </div>
   );

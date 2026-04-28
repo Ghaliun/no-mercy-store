@@ -35,6 +35,7 @@ export type InsertActivation = typeof activations.$inferInsert;
 export const staff = mysqlTable("staff", {
   id: int("id").autoincrement().primaryKey(),
   email: varchar("email", { length: 320 }).notNull().unique(),
+  passwordHash: varchar("passwordHash", { length: 255 }).notNull(),
   role: mysqlEnum("role", ["moderator", "owner"]).default("moderator").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -53,3 +54,15 @@ export const ownerPassword = mysqlTable("ownerPassword", {
 
 export type OwnerPassword = typeof ownerPassword.$inferSelect;
 export type InsertOwnerPassword = typeof ownerPassword.$inferInsert;
+
+// Staff sessions
+export const staffSessions = mysqlTable("staffSessions", {
+  id: int("id").autoincrement().primaryKey(),
+  staffId: int("staffId").notNull(),
+  token: varchar("token", { length: 255 }).notNull().unique(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type StaffSession = typeof staffSessions.$inferSelect;
+export type InsertStaffSession = typeof staffSessions.$inferInsert;

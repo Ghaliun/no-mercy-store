@@ -9,6 +9,8 @@ import Terms from "./pages/Terms";
 import ActivateFree from "./pages/ActivateFree";
 import ActivatePremium from "./pages/ActivatePremium";
 import AdminPanel from "./pages/AdminPanel";
+import StaffLogin from "./pages/StaffLogin";
+import StaffDashboard from "./pages/StaffDashboard";
 
 function Router() {
   return (
@@ -18,6 +20,8 @@ function Router() {
       <Route path="/activate-free" component={ActivateFree} />
       <Route path="/activate-premium" component={ActivatePremium} />
       <Route path="/admin" component={AdminPanel} />
+      <Route path="/staff/login" component={StaffLogin} />
+      <Route path="/staff/dashboard" component={StaffDashboard} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
