@@ -1,21 +1,37 @@
-import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import DashboardLayout from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BarChart3, Package, ShoppingCart, Users } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { TrendingUp, CheckCircle, AlertCircle } from "lucide-react";
 
 export default function AdminDashboard() {
-  const { data: stats, isLoading } = trpc.admin.stats.useQuery();
+  const { user } = useAuth();
+  const { data: activations = [] } = trpc.admin.activations.useQuery();
+
+  if (!user || user.role !== 'admin') {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-red-500">لا توجد صلاحيات كافية</p>
+      </div>
+    );
+  }
+
+  const stats = {
+    total: activations.length,
+    completed: activations.filter(a => a.status === 'completed').length,
+    pending: activations.filter(a => a.status === 'pending').length,
+    free: activations.filter(a => a.type === 'free').length,
+    premium: activations.filter(a => a.type === 'premium').length,
+  };
 
   const StatCard = ({ icon: Icon, title, value, color }: any) => (
-    <Card className="bg-slate-900 border-slate-800">
+    <Card className="bg-slate-800 border-slate-700">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-gray-300">{title}</CardTitle>
         <Icon className={`h-4 w-4 ${color}`} />
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold text-white">
-          {isLoading ? "..." : value}
-        </div>
+        <div className="text-2xl font-bold text-white">{value}</div>
       </CardContent>
     </Card>
   );
@@ -24,61 +40,77 @@ export default function AdminDashboard() {
     <DashboardLayout>
       <div className="space-y-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Dashboard</h1>
-          <p className="text-gray-400 mt-2">Welcome to No Mercy Town Admin Panel</p>
+          <h1 className="text-3xl font-bold text-white">لوحة التحكم</h1>
+          <p className="text-gray-400 mt-2">مرحباً {user.name || user.email}</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatCard
-            icon={ShoppingCart}
-            title="Total Orders"
-            value={stats?.totalOrders || 0}
+            icon={TrendingUp}
+            title="إجمالي التفعيلات"
+            value={stats.total}
             color="text-blue-500"
           />
           <StatCard
-            icon={Package}
-            title="Completed Orders"
-            value={stats?.completedOrders || 0}
+            icon={CheckCircle}
+            title="مكتملة"
+            value={stats.completed}
             color="text-green-500"
           />
           <StatCard
-            icon={BarChart3}
-            title="Total Revenue"
-            value={`$${((stats?.totalRevenue || 0) / 100).toFixed(2)}`}
+            icon={AlertCircle}
+            title="قيد الانتظار"
+            value={stats.pending}
             color="text-yellow-500"
           />
           <StatCard
-            icon={Users}
-            title="Total Users"
-            value={stats?.totalUsers || 0}
+            icon={TrendingUp}
+            title="التفعيلات الفورية"
+            value={stats.premium}
             color="text-red-500"
           />
         </div>
 
-        <Card className="bg-slate-900 border-slate-800">
+        <Card className="bg-slate-800 border-slate-700">
           <CardHeader>
-            <CardTitle className="text-white">Quick Stats</CardTitle>
+            <CardTitle className="text-white">آخر التفعيلات</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4 text-gray-300">
-              <div className="flex justify-between">
-                <span>Pending Orders:</span>
-                <span className="text-yellow-500 font-semibold">
-                  {(stats?.totalOrders || 0) - (stats?.completedOrders || 0)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>Completion Rate:</span>
-                <span className="text-green-500 font-semibold">
-                  {stats?.totalOrders ? ((stats.completedOrders / stats.totalOrders) * 100).toFixed(1) : 0}%
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>Average Order Value:</span>
-                <span className="text-blue-500 font-semibold">
-                  ${stats?.totalOrders ? ((stats.totalRevenue / stats.totalOrders) / 100).toFixed(2) : 0}
-                </span>
-              </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-700">
+                    <th className="text-left py-2 px-4 text-gray-400">اسم المستخدم</th>
+                    <th className="text-left py-2 px-4 text-gray-400">البريد</th>
+                    <th className="text-left py-2 px-4 text-gray-400">النوع</th>
+                    <th className="text-left py-2 px-4 text-gray-400">الحالة</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activations.slice(0, 10).map((activation) => (
+                    <tr key={activation.id} className="border-b border-slate-700/50 hover:bg-slate-700/20">
+                      <td className="py-2 px-4 text-gray-300">{activation.discordUsername}</td>
+                      <td className="py-2 px-4 text-gray-300 text-xs">{activation.email}</td>
+                      <td className="py-2 px-4">
+                        <span className={activation.type === 'free' ? 'text-green-500' : 'text-red-500'}>
+                          {activation.type === 'free' ? 'مجاني' : 'فوري'}
+                        </span>
+                      </td>
+                      <td className="py-2 px-4">
+                        <span className={
+                          activation.status === 'completed' ? 'text-green-500' :
+                          activation.status === 'pending' ? 'text-yellow-500' :
+                          'text-red-500'
+                        }>
+                          {activation.status === 'completed' ? '✓ مكتمل' :
+                           activation.status === 'pending' ? '⏳ قيد الانتظار' :
+                           '✗ فشل'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </CardContent>
         </Card>

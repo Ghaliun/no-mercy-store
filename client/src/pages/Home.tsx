@@ -2,15 +2,13 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import { getLoginUrl } from "@/const";
-import { trpc } from "@/lib/trpc";
-import { Sword, Crown, Shield, Zap, Users, Gift } from "lucide-react";
+import { Zap, Gift, Shield, Users } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 export default function Home() {
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
   const [, setLocation] = useLocation();
-  const { data: products } = trpc.products.list.useQuery();
   const { t, isArabic } = useTranslation();
 
   return (
@@ -59,86 +57,87 @@ export default function Home() {
           <p className="text-lg text-gray-400 max-w-2xl mx-auto">
             {t('home.description')}
           </p>
-          <div className="flex gap-4 justify-center pt-4">
-            <Button
-              onClick={() => setLocation("/activate")}
-              className="bg-red-600 hover:bg-red-700 text-lg px-8 py-6"
-            >
-              <Gift className="w-5 h-5 mr-2" />
-              {t('nav.activation')}
-            </Button>
-            <Button
-              variant="outline"
-              className="border-slate-600 hover:bg-slate-800 text-lg px-8 py-6"
-            >
-              {t('home.exploreProducts')}
-            </Button>
-          </div>
         </div>
       </section>
 
-      {/* Why Choose Section */}
+      {/* Activation Packages */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <h2 className="text-4xl font-bold text-center mb-12">{t('home.whyChoose')}</h2>
-        <div className="grid md:grid-cols-3 gap-8">
-          {[
-            { icon: Sword, title: t('home.competitiveGameplay'), desc: t('home.features.gameplay') },
-            { icon: Crown, title: t('home.exclusiveRanks'), desc: t('home.features.ranks') },
-            { icon: Shield, title: t('home.safeSecure'), desc: t('home.features.security') },
-          ].map((feature, i) => {
-            const Icon = feature.icon;
-            return (
-              <div key={i} className="bg-slate-800/50 p-8 rounded-lg border border-slate-700 hover:border-red-600/50 transition">
-                <Icon className="w-12 h-12 text-red-600 mb-4" />
-                <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
-                <p className="text-gray-400">{feature.desc}</p>
+        <h2 className="text-4xl font-bold text-center mb-12">اختر خطتك</h2>
+        <div className="grid md:grid-cols-2 gap-8 max-w-2xl mx-auto">
+          {/* Free Package */}
+          <div className="bg-gradient-to-br from-slate-800 to-slate-900 p-8 rounded-lg border border-slate-700 hover:border-green-600/50 transition">
+            <div className="flex items-center gap-3 mb-4">
+              <Gift className="w-8 h-8 text-green-500" />
+              <h3 className="text-2xl font-bold">تفعيل مجاني</h3>
+            </div>
+            <p className="text-gray-400 mb-6">احصل على رتبة Visitor فوراً</p>
+            <div className="space-y-4 mb-8">
+              <div className="flex items-center gap-2 text-gray-300">
+                <Shield className="w-5 h-5 text-green-500" />
+                <span>رتبة Visitor</span>
               </div>
-            );
-          })}
+              <div className="flex items-center gap-2 text-gray-300">
+                <Users className="w-5 h-5 text-green-500" />
+                <span>دخول فوري</span>
+              </div>
+            </div>
+            <div className="text-3xl font-bold text-green-500 mb-6">مجاني</div>
+            <Button
+              onClick={() => setLocation("/activate/free")}
+              className="w-full bg-green-600 hover:bg-green-700 text-lg py-6"
+            >
+              طلب التفعيل المجاني
+            </Button>
+          </div>
+
+          {/* Premium Package */}
+          <div className="bg-gradient-to-br from-red-900/20 to-slate-900 p-8 rounded-lg border-2 border-red-600/50 hover:border-red-600 transition">
+            <div className="flex items-center gap-3 mb-4">
+              <Zap className="w-8 h-8 text-red-500" />
+              <h3 className="text-2xl font-bold">تفعيل فوري</h3>
+            </div>
+            <p className="text-gray-400 mb-6">احصل على رتبة مميزة + تكيت دعم</p>
+            <div className="space-y-4 mb-8">
+              <div className="flex items-center gap-2 text-gray-300">
+                <Zap className="w-5 h-5 text-red-500" />
+                <span>رتبة مميزة</span>
+              </div>
+              <div className="flex items-center gap-2 text-gray-300">
+                <Shield className="w-5 h-5 text-red-500" />
+                <span>تكيت دعم فوري</span>
+              </div>
+              <div className="flex items-center gap-2 text-gray-300">
+                <Zap className="w-5 h-5 text-red-500" />
+                <span>أولوية عالية</span>
+              </div>
+            </div>
+            <div className="text-3xl font-bold text-red-500 mb-6">$5</div>
+            <Button
+              onClick={() => setLocation("/activate/premium")}
+              className="w-full bg-red-600 hover:bg-red-700 text-lg py-6"
+            >
+              شراء التفعيل الفوري
+            </Button>
+          </div>
         </div>
       </section>
 
-      {/* Products Section */}
-      {products && products.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-          <h2 className="text-4xl font-bold text-center mb-12">{t('nav.products')}</h2>
-          <div className="grid md:grid-cols-3 gap-8">
-            {products.slice(0, 6).map((product) => (
-              <div key={product.id} className="bg-slate-800/50 rounded-lg border border-slate-700 overflow-hidden hover:border-red-600/50 transition">
-                {product.image && (
-                  <img src={product.image} alt={product.name} className="w-full h-48 object-cover" />
-                )}
-                <div className="p-6">
-                  <h3 className="text-xl font-semibold mb-2">{product.name}</h3>
-                  <p className="text-gray-400 mb-4">{product.description}</p>
-                  <div className="flex justify-between items-center">
-                    <span className="text-2xl font-bold text-red-600">{product.price} ر.س</span>
-                    <Button className="bg-red-600 hover:bg-red-700">
-                      {t('common.add')}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Stats Section */}
+      {/* Features */}
       <section className="bg-slate-800/50 py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid md:grid-cols-3 gap-8 text-center">
+          <h2 className="text-4xl font-bold text-center mb-12">لماذا تختارنا؟</h2>
+          <div className="grid md:grid-cols-3 gap-8">
             {[
-              { icon: Users, label: t('admin.stats.totalUsers'), value: '10K+' },
-              { icon: Zap, label: 'Active Servers', value: '24/7' },
-              { icon: Gift, label: 'Exclusive Rewards', value: '100+' },
-            ].map((stat, i) => {
-              const Icon = stat.icon;
+              { icon: Shield, title: "آمن وموثوق", desc: "تفعيل آمن وفوري" },
+              { icon: Zap, title: "سريع جداً", desc: "تفعيل فوري بدون انتظار" },
+              { icon: Users, title: "دعم 24/7", desc: "فريق دعم متاح دائماً" },
+            ].map((feature, i) => {
+              const Icon = feature.icon;
               return (
-                <div key={i}>
+                <div key={i} className="text-center">
                   <Icon className="w-12 h-12 text-red-600 mx-auto mb-4" />
-                  <p className="text-gray-400 mb-2">{stat.label}</p>
-                  <p className="text-3xl font-bold">{stat.value}</p>
+                  <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
+                  <p className="text-gray-400">{feature.desc}</p>
                 </div>
               );
             })}
@@ -149,7 +148,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="bg-slate-950 border-t border-slate-800 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-gray-400">
-          <p>&copy; 2026 No Mercy Town. All rights reserved.</p>
+          <p>&copy; 2026 No Mercy Town. جميع الحقوق محفوظة.</p>
         </div>
       </footer>
     </div>

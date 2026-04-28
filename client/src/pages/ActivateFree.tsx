@@ -1,0 +1,115 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { useLocation } from "wouter";
+import { trpc } from "@/lib/trpc";
+import { useState } from "react";
+import { toast } from "sonner";
+import { ArrowLeft, CheckCircle } from "lucide-react";
+
+export default function ActivateFree() {
+  const [, setLocation] = useLocation();
+  const [discordUsername, setDiscordUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  const requestFree = trpc.activation.requestFree.useMutation();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!discordUsername || !email) {
+      toast.error("يرجى ملء جميع الحقول");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await requestFree.mutateAsync({
+        discordUsername,
+        email,
+      });
+      setSuccess(true);
+      toast.success("تم طلب التفعيل بنجاح! سيتم إضافة الرتبة قريباً.");
+      setTimeout(() => setLocation("/"), 3000);
+    } catch (error: any) {
+      toast.error(error.message || "حدث خطأ");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white">
+      <div className="max-w-2xl mx-auto px-4 py-20">
+        <Button
+          onClick={() => setLocation("/")}
+          variant="outline"
+          className="mb-8"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          العودة
+        </Button>
+
+        <Card className="bg-slate-800/50 border-slate-700 p-8">
+          <div className="text-center mb-8">
+            <h1 className="text-4xl font-bold mb-2">تفعيل مجاني</h1>
+            <p className="text-gray-400">احصل على رتبة Visitor فوراً</p>
+          </div>
+
+          {success ? (
+            <div className="text-center space-y-4">
+              <CheckCircle className="w-16 h-16 text-green-500 mx-auto" />
+              <h2 className="text-2xl font-bold text-green-500">تم بنجاح!</h2>
+              <p className="text-gray-300">تم استقبال طلبك. سيتم إضافة الرتبة إلى حسابك قريباً.</p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div>
+                <label className="block text-sm font-medium mb-2">اسم المستخدم على Discord</label>
+                <Input
+                  type="text"
+                  placeholder="مثال: YourUsername#1234"
+                  value={discordUsername}
+                  onChange={(e) => setDiscordUsername(e.target.value)}
+                  className="bg-slate-700 border-slate-600"
+                  disabled={loading}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">البريد الإلكتروني</label>
+                <Input
+                  type="email"
+                  placeholder="your@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="bg-slate-700 border-slate-600"
+                  disabled={loading}
+                />
+              </div>
+
+              <div className="bg-green-900/20 border border-green-600/30 rounded-lg p-4">
+                <p className="text-sm text-green-300">
+                  ✓ التفعيل مجاني تماماً
+                  <br />
+                  ✓ ستحصل على رتبة Visitor فوراً
+                  <br />
+                  ✓ لا توجد رسوم إضافية
+                </p>
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full bg-green-600 hover:bg-green-700 text-lg py-6"
+                disabled={loading}
+              >
+                {loading ? "جاري المعالجة..." : "طلب التفعيل المجاني"}
+              </Button>
+            </form>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
