@@ -4,19 +4,23 @@ import { useLocation } from "wouter";
 import { getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { Sword, Crown, Shield, Zap, Users, Gift } from "lucide-react";
+import { useTranslation } from "@/hooks/useTranslation";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 export default function Home() {
   const { user, loading } = useAuth();
   const [, setLocation] = useLocation();
   const { data: products } = trpc.products.list.useQuery();
+  const { t, isArabic } = useTranslation();
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white">
+    <div className={`min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white ${isArabic ? 'rtl' : 'ltr'}`}>
       {/* Navigation */}
       <nav className="bg-slate-900/80 backdrop-blur border-b border-slate-800 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
           <h1 className="text-2xl font-bold text-red-600">No Mercy Town</h1>
-          <div className="flex gap-4">
+          <div className="flex gap-4 items-center">
+            <LanguageSwitcher />
             {user ? (
               <>
                 <span className="text-gray-400">{user.name || user.email}</span>
@@ -25,7 +29,7 @@ export default function Home() {
                     onClick={() => setLocation("/admin/dashboard")}
                     className="bg-red-600 hover:bg-red-700"
                   >
-                    Admin Panel
+                    {t('nav.admin')}
                   </Button>
                 )}
               </>
@@ -34,7 +38,7 @@ export default function Home() {
                 onClick={() => (window.location.href = getLoginUrl())}
                 className="bg-red-600 hover:bg-red-700"
               >
-                Sign In
+                {t('nav.signIn')}
               </Button>
             )}
           </div>
@@ -49,48 +53,92 @@ export default function Home() {
               No Mercy Town
             </div>
           </div>
-          <p className="text-xl text-gray-300 max-w-2xl mx-auto">
-            Experience the ultimate gaming server with exclusive products and services. Join thousands of players in the most competitive and rewarding community.
+          <p className="text-2xl text-gray-300 max-w-2xl mx-auto">
+            {t('home.subtitle')}
           </p>
-          <div className="flex gap-4 justify-center">
+          <p className="text-lg text-gray-400 max-w-2xl mx-auto">
+            {t('home.description')}
+          </p>
+          <div className="flex gap-4 justify-center pt-4">
             <Button
               onClick={() => setLocation("/activate")}
-              size="lg"
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-red-600 hover:bg-red-700 text-lg px-8 py-6"
             >
-              <Gift className="mr-2 h-5 w-5" />
-              Free Activation
+              <Gift className="w-5 h-5 mr-2" />
+              {t('nav.activation')}
             </Button>
             <Button
-              size="lg"
-              className="bg-slate-700 hover:bg-slate-600"
-              onClick={() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth" })}
+              variant="outline"
+              className="border-slate-600 hover:bg-slate-800 text-lg px-8 py-6"
             >
-              Explore Products
+              {t('home.exploreProducts')}
             </Button>
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="bg-slate-900/50 py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-center mb-12">Why Choose No Mercy Town?</h2>
+      {/* Why Choose Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <h2 className="text-4xl font-bold text-center mb-12">{t('home.whyChoose')}</h2>
+        <div className="grid md:grid-cols-3 gap-8">
+          {[
+            { icon: Sword, title: t('home.competitiveGameplay'), desc: t('home.features.gameplay') },
+            { icon: Crown, title: t('home.exclusiveRanks'), desc: t('home.features.ranks') },
+            { icon: Shield, title: t('home.safeSecure'), desc: t('home.features.security') },
+          ].map((feature, i) => {
+            const Icon = feature.icon;
+            return (
+              <div key={i} className="bg-slate-800/50 p-8 rounded-lg border border-slate-700 hover:border-red-600/50 transition">
+                <Icon className="w-12 h-12 text-red-600 mb-4" />
+                <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
+                <p className="text-gray-400">{feature.desc}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Products Section */}
+      {products && products.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+          <h2 className="text-4xl font-bold text-center mb-12">{t('nav.products')}</h2>
           <div className="grid md:grid-cols-3 gap-8">
+            {products.slice(0, 6).map((product) => (
+              <div key={product.id} className="bg-slate-800/50 rounded-lg border border-slate-700 overflow-hidden hover:border-red-600/50 transition">
+                {product.image && (
+                  <img src={product.image} alt={product.name} className="w-full h-48 object-cover" />
+                )}
+                <div className="p-6">
+                  <h3 className="text-xl font-semibold mb-2">{product.name}</h3>
+                  <p className="text-gray-400 mb-4">{product.description}</p>
+                  <div className="flex justify-between items-center">
+                    <span className="text-2xl font-bold text-red-600">{product.price} ر.س</span>
+                    <Button className="bg-red-600 hover:bg-red-700">
+                      {t('common.add')}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Stats Section */}
+      <section className="bg-slate-800/50 py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid md:grid-cols-3 gap-8 text-center">
             {[
-              { icon: Sword, title: "Competitive Gameplay", desc: "Face the toughest challenges and prove your skills" },
-              { icon: Crown, title: "Exclusive Ranks", desc: "Unlock special ranks and exclusive benefits" },
-              { icon: Shield, title: "Safe & Secure", desc: "Protected accounts with advanced security measures" },
-              { icon: Zap, title: "Fast Updates", desc: "Regular content updates and new features" },
-              { icon: Users, title: "Active Community", desc: "Join thousands of passionate players" },
-              { icon: Gift, title: "Free Rewards", desc: "Get free activation and daily rewards" },
-            ].map((feature, i) => {
-              const Icon = feature.icon;
+              { icon: Users, label: t('admin.stats.totalUsers'), value: '10K+' },
+              { icon: Zap, label: 'Active Servers', value: '24/7' },
+              { icon: Gift, label: 'Exclusive Rewards', value: '100+' },
+            ].map((stat, i) => {
+              const Icon = stat.icon;
               return (
-                <div key={i} className="bg-slate-800/50 p-6 rounded-lg border border-slate-700 hover:border-red-600 transition">
-                  <Icon className="h-8 w-8 text-red-600 mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">{feature.title}</h3>
-                  <p className="text-gray-400 text-sm">{feature.desc}</p>
+                <div key={i}>
+                  <Icon className="w-12 h-12 text-red-600 mx-auto mb-4" />
+                  <p className="text-gray-400 mb-2">{stat.label}</p>
+                  <p className="text-3xl font-bold">{stat.value}</p>
                 </div>
               );
             })}
@@ -98,56 +146,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Products Section */}
-      <section id="products" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-        <h2 className="text-3xl font-bold text-center mb-12">Our Products & Services</h2>
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {products && products.length > 0 ? (
-            products.map((product) => (
-              <div key={product.id} className="bg-slate-800/50 rounded-lg border border-slate-700 overflow-hidden hover:border-red-600 transition">
-                {product.image && (
-                  <img src={product.image} alt={product.name} className="w-full h-48 object-cover" />
-                )}
-                <div className="p-6">
-                  <div className="flex justify-between items-start mb-2">
-                    <h3 className="text-lg font-semibold">{product.name}</h3>
-                    <span className="text-red-500 font-bold">${(product.price / 100).toFixed(2)}</span>
-                  </div>
-                  <p className="text-gray-400 text-sm mb-2">{product.description}</p>
-                  <p className="text-xs text-gray-500 mb-4">Category: {product.category}</p>
-                  <Button className="w-full bg-red-600 hover:bg-red-700">
-                    View Details
-                  </Button>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="col-span-full text-center text-gray-400">
-              No products available yet. Check back soon!
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="bg-gradient-to-r from-red-600 to-red-700 py-16">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl font-bold mb-4">Ready to Join?</h2>
-          <p className="text-lg mb-8 text-red-100">
-            Get your free activation today and start your No Mercy Town adventure!
-          </p>
-          <Button
-            onClick={() => setLocation("/activate")}
-            size="lg"
-            className="bg-white text-red-600 hover:bg-gray-100"
-          >
-            Activate Now
-          </Button>
-        </div>
-      </section>
-
       {/* Footer */}
-      <footer className="bg-slate-900 border-t border-slate-800 py-8">
+      <footer className="bg-slate-950 border-t border-slate-800 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-gray-400">
           <p>&copy; 2026 No Mercy Town. All rights reserved.</p>
         </div>

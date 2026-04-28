@@ -7,6 +7,7 @@ import superjson from "superjson";
 import App from "./App";
 import { getLoginUrl } from "./const";
 import "./index.css";
+import './i18n/config';
 
 const queryClient = new QueryClient();
 
@@ -51,6 +52,11 @@ const trpcClient = trpc.createClient({
     }),
   ],
 });
+
+// Set initial document direction based on language
+const initialLang = localStorage.getItem('i18nextLng') || 'ar';
+document.documentElement.dir = initialLang === 'ar' ? 'rtl' : 'ltr';
+document.documentElement.lang = initialLang;
 
 createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
