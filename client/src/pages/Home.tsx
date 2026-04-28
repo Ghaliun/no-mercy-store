@@ -147,8 +147,17 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="bg-slate-950 border-t border-slate-800 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-gray-400">
-          <p>&copy; 2026 No Mercy Town. جميع الحقوق محفوظة.</p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center mb-4">
+            <p>&copy; 2026 No Mercy Town. جميع الحقوق محفوظة.</p>
+            <Button
+              onClick={() => setLocation("/terms")}
+              variant="ghost"
+              className="text-gray-400 hover:text-white"
+            >
+              القوانين والشروط
+            </Button>
+          </div>
         </div>
       </footer>
     </div>
