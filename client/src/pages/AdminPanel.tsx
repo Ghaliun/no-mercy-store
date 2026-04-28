@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
-import { LogOut, Users, BarChart3 } from "lucide-react";
+import { LogOut, Users, BarChart3, Check, X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
 export default function AdminPanel() {
@@ -16,7 +16,7 @@ export default function AdminPanel() {
 
   // Queries
   const { data: staffList = [], refetch: refetchStaff } = trpc.admin.getAllStaff.useQuery();
-  const { data: activations = [] } = trpc.admin.activations.useQuery();
+  const { data: activations = [], refetch: refetchActivations } = trpc.admin.activations.useQuery();
 
   // Mutations
   const addStaffMutation = trpc.admin.addStaff.useMutation({
@@ -38,6 +38,16 @@ export default function AdminPanel() {
     },
     onError: (error) => {
       toast.error(error.message || "فشل حذف الموظف");
+    },
+  });
+
+  const updateActivationMutation = trpc.admin.updateActivation.useMutation({
+    onSuccess: () => {
+      toast.success("تم تحديث الطلب");
+      refetchActivations();
+    },
+    onError: (error) => {
+      toast.error(error.message || "فشل تحديث الطلب");
     },
   });
 
@@ -75,6 +85,14 @@ export default function AdminPanel() {
     }
   };
 
+  const handleUpdateActivation = async (id: number, status: "completed" | "failed") => {
+    try {
+      await updateActivationMutation.mutateAsync({ id, status });
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   const handleLogout = () => {
     setLocation("/");
     toast.success("تم تسجيل الخروج");
@@ -83,6 +101,7 @@ export default function AdminPanel() {
   const totalRequests = activations.length;
   const approvedRequests = activations.filter(a => a.status === 'completed').length;
   const rejectedRequests = activations.filter(a => a.status === 'failed').length;
+  const pendingRequests = activations.filter(a => a.status === 'pending').length;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
@@ -114,6 +133,15 @@ export default function AdminPanel() {
           </Card>
           <Card className="bg-slate-900 border-slate-800 p-6">
             <div className="flex items-center gap-4">
+              <BarChart3 className="w-8 h-8 text-yellow-500" />
+              <div>
+                <p className="text-slate-400 text-sm">معلقة</p>
+                <p className="text-2xl font-bold text-white">{pendingRequests}</p>
+              </div>
+            </div>
+          </Card>
+          <Card className="bg-slate-900 border-slate-800 p-6">
+            <div className="flex items-center gap-4">
               <BarChart3 className="w-8 h-8 text-green-500" />
               <div>
                 <p className="text-slate-400 text-sm">المقبولة</p>
@@ -127,15 +155,6 @@ export default function AdminPanel() {
               <div>
                 <p className="text-slate-400 text-sm">المرفوضة</p>
                 <p className="text-2xl font-bold text-white">{rejectedRequests}</p>
-              </div>
-            </div>
-          </Card>
-          <Card className="bg-slate-900 border-slate-800 p-6">
-            <div className="flex items-center gap-4">
-              <Users className="w-8 h-8 text-purple-500" />
-              <div>
-                <p className="text-slate-400 text-sm">الموظفون</p>
-                <p className="text-2xl font-bold text-white">{staffList.length}</p>
               </div>
             </div>
           </Card>
@@ -168,7 +187,7 @@ export default function AdminPanel() {
         {/* Tab Content */}
         {activeTab === "dashboard" && (
           <Card className="bg-slate-900 border-slate-800 p-8">
-            <h2 className="text-2xl font-bold text-white mb-6">لوحة المعلومات</h2>
+            <h2 className="text-2xl font-bold text-white mb-6">الطلبات</h2>
             {activations.length === 0 ? (
               <p className="text-slate-400">لا توجد طلبات جديدة حالياً</p>
             ) : (
@@ -180,6 +199,7 @@ export default function AdminPanel() {
                       <th className="text-right py-3 px-4 text-slate-300">Discord ID</th>
                       <th className="text-right py-3 px-4 text-slate-300">النوع</th>
                       <th className="text-right py-3 px-4 text-slate-300">الحالة</th>
+                      <th className="text-right py-3 px-4 text-slate-300">الإجراءات</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -206,6 +226,31 @@ export default function AdminPanel() {
                           }`}>
                             {activation.status === "pending" ? "معلق" : activation.status === "completed" ? "مقبول" : "مرفوض"}
                           </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          {activation.status === "pending" && (
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                className="bg-green-600 hover:bg-green-700 text-white"
+                                onClick={() => handleUpdateActivation(activation.id, "completed")}
+                                disabled={updateActivationMutation.isPending}
+                              >
+                                <Check className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                className="bg-red-600 hover:bg-red-700 text-white"
+                                onClick={() => handleUpdateActivation(activation.id, "failed")}
+                                disabled={updateActivationMutation.isPending}
+                              >
+                                <X className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          )}
+                          {activation.status !== "pending" && (
+                            <span className="text-slate-500 text-sm">-</span>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -248,7 +293,8 @@ export default function AdminPanel() {
                   />
                 </div>
                 <Button 
-                  className="bg-green-600 hover:bg-green-700"
+                  type="submit"
+                  className="w-full bg-green-600 hover:bg-green-700"
                   disabled={isLoading}
                 >
                   {isLoading ? "جاري الإضافة..." : "إضافة موظف"}
@@ -258,27 +304,27 @@ export default function AdminPanel() {
 
             <Card className="bg-slate-900 border-slate-800 p-8">
               <h2 className="text-2xl font-bold text-white mb-6">قائمة الموظفين</h2>
-              <div className="space-y-3">
-                {staffList.length === 0 ? (
-                  <p className="text-slate-400">لا توجد موظفين</p>
-                ) : (
-                  staffList.map((staff) => (
-                    <div key={staff.id} className="flex justify-between items-center p-4 bg-slate-800 rounded-lg">
+              {staffList.length === 0 ? (
+                <p className="text-slate-400">لا توجد موظفين حالياً</p>
+              ) : (
+                <div className="space-y-2">
+                  {staffList.map((staff) => (
+                    <div key={staff.id} className="flex items-center justify-between bg-slate-800 p-4 rounded">
                       <div>
                         <p className="text-white font-medium">{staff.email}</p>
-                        <p className="text-slate-400 text-sm">صلاحيات: قبول/رفض</p>
+                        <p className="text-slate-400 text-sm">معرف: {staff.id}</p>
                       </div>
                       <Button
-                        variant="destructive"
                         size="sm"
+                        className="bg-red-600 hover:bg-red-700"
                         onClick={() => handleRemoveStaff(staff.id)}
                       >
                         حذف
                       </Button>
                     </div>
-                  ))
-                )}
-              </div>
+                  ))}
+                </div>
+              )}
             </Card>
           </div>
         )}
