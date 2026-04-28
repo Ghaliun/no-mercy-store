@@ -101,10 +101,10 @@ export async function getActivationById(id: number) {
   return result.length > 0 ? result[0] : null;
 }
 
-export async function getActivationsByUserId(userId: number) {
+export async function getActivationsByDiscordId(discordId: string) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  return db.select().from(activations).where(eq(activations.userId, userId));
+  return db.select().from(activations).where(eq(activations.discordId, discordId));
 }
 
 export async function getActivationByStripePaymentId(paymentId: string) {

@@ -10,7 +10,7 @@ import { ArrowLeft, CheckCircle } from "lucide-react";
 export default function ActivateFree() {
   const [, setLocation] = useLocation();
   const [discordUsername, setDiscordUsername] = useState("");
-  const [email, setEmail] = useState("");
+  const [discordId, setDiscordId] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
@@ -18,7 +18,7 @@ export default function ActivateFree() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!discordUsername || !email) {
+    if (!discordUsername || !discordId) {
       toast.error("يرجى ملء جميع الحقول");
       return;
     }
@@ -27,7 +27,7 @@ export default function ActivateFree() {
     try {
       await requestFree.mutateAsync({
         discordUsername,
-        email,
+        discordId,
       });
       setSuccess(true);
       toast.success("تم طلب التفعيل بنجاح! سيتم إضافة الرتبة قريباً.");
@@ -69,7 +69,7 @@ export default function ActivateFree() {
                 <label className="block text-sm font-medium mb-2">اسم المستخدم على Discord</label>
                 <Input
                   type="text"
-                  placeholder="مثال: YourUsername#1234"
+                  placeholder="مثال: YourUsername"
                   value={discordUsername}
                   onChange={(e) => setDiscordUsername(e.target.value)}
                   className="bg-slate-700 border-slate-600"
@@ -78,15 +78,16 @@ export default function ActivateFree() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2">البريد الإلكتروني</label>
+                <label className="block text-sm font-medium mb-2">Discord ID</label>
                 <Input
-                  type="email"
-                  placeholder="your@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  type="text"
+                  placeholder="مثال: 123456789012345678"
+                  value={discordId}
+                  onChange={(e) => setDiscordId(e.target.value)}
                   className="bg-slate-700 border-slate-600"
                   disabled={loading}
                 />
+                <p className="text-xs text-gray-400 mt-2">كيفية الحصول على Discord ID: فعّل Developer Mode وانقر بزر الماوس الأيمن على اسمك</p>
               </div>
 
               <div className="bg-green-900/20 border border-green-600/30 rounded-lg p-4">

@@ -7,7 +7,7 @@ import { z } from "zod";
 import { 
   createActivation,
   getActivationById,
-  getActivationsByUserId,
+  getActivationsByDiscordId,
   updateActivation,
   getAllActivations,
 } from "./db";
@@ -35,25 +35,31 @@ export const appRouter = router({
     requestFree: publicProcedure
       .input(z.object({
         discordUsername: z.string().min(1),
-        discordId: z.string().optional(),
-        email: z.string().email(),
+        discordId: z.string().min(1),
       }))
       .mutation(async ({ input }) => {
-        const result = await createActivation({
-          discordUsername: input.discordUsername,
-          discordId: input.discordId,
-          email: input.email,
-          type: 'free',
-          status: 'pending',
-        });
-        return { success: true, id: result.insertId };
+        try {
+          await createActivation({
+            discordUsername: input.discordUsername,
+            discordId: input.discordId,
+            type: 'free',
+            status: 'pending',
+          });
+          return { success: true };
+        } catch (error) {
+          throw new TRPCError({ 
+            code: 'INTERNAL_SERVER_ERROR', 
+            message: 'Failed to create activation' 
+          });
+        }
       }),
 
     // Get user's activations
-    getMyActivations: protectedProcedure.query(async ({ ctx }) => {
-      if (!ctx.user) throw new TRPCError({ code: 'UNAUTHORIZED' });
-      return getActivationsByUserId(ctx.user.id);
-    }),
+    getByDiscordId: publicProcedure
+      .input(z.object({ discordId: z.string() }))
+      .query(async ({ input }) => {
+        return getActivationsByDiscordId(input.discordId);
+      }),
 
     // Get activation details
     getById: publicProcedure

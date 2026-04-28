@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, boolean } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable("users", {
   id: int("id").autoincrement().primaryKey(),
@@ -18,10 +18,8 @@ export type InsertUser = typeof users.$inferInsert;
 // Activation requests
 export const activations = mysqlTable("activations", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId"),
   discordUsername: varchar("discordUsername", { length: 255 }).notNull(),
-  discordId: varchar("discordId", { length: 64 }),
-  email: varchar("email", { length: 320 }).notNull(),
+  discordId: varchar("discordId", { length: 64 }).notNull(),
   type: mysqlEnum("type", ["free", "premium"]).notNull(),
   status: mysqlEnum("status", ["pending", "completed", "failed"]).default("pending").notNull(),
   stripePaymentId: varchar("stripePaymentId", { length: 255 }),

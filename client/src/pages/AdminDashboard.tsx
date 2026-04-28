@@ -81,7 +81,7 @@ export default function AdminDashboard() {
                 <thead>
                   <tr className="border-b border-slate-700">
                     <th className="text-left py-2 px-4 text-gray-400">اسم المستخدم</th>
-                    <th className="text-left py-2 px-4 text-gray-400">البريد</th>
+                    <th className="text-left py-2 px-4 text-gray-400">Discord ID</th>
                     <th className="text-left py-2 px-4 text-gray-400">النوع</th>
                     <th className="text-left py-2 px-4 text-gray-400">الحالة</th>
                   </tr>
@@ -90,7 +90,7 @@ export default function AdminDashboard() {
                   {activations.slice(0, 10).map((activation) => (
                     <tr key={activation.id} className="border-b border-slate-700/50 hover:bg-slate-700/20">
                       <td className="py-2 px-4 text-gray-300">{activation.discordUsername}</td>
-                      <td className="py-2 px-4 text-gray-300 text-xs">{activation.email}</td>
+                      <td className="py-2 px-4 text-gray-300 text-xs">{activation.discordId}</td>
                       <td className="py-2 px-4">
                         <span className={activation.type === 'free' ? 'text-green-500' : 'text-red-500'}>
                           {activation.type === 'free' ? 'مجاني' : 'فوري'}
