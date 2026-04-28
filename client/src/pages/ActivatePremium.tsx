@@ -5,21 +5,45 @@ import { ArrowRight, CheckCircle } from "lucide-react";
 import { useLocation } from "wouter";
 import { useState } from "react";
 import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
 
 export default function ActivatePremium() {
   const [, setLocation] = useLocation();
   const [discordUsername, setDiscordUsername] = useState("");
+  const [discordId, setDiscordId] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const requestActivation = trpc.activation.requestFree.useMutation();
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
     if (!discordUsername.trim()) {
       toast.error("الرجاء إدخال اسم المستخدم");
       return;
     }
-    setSubmitted(true);
-    toast.success("تم استقبال طلبك! سيتم التواصل معك عبر Discord");
-    setTimeout(() => setLocation("/"), 3000);
+
+    if (!discordId.trim()) {
+      toast.error("الرجاء إدخال معرف Discord");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await requestActivation.mutateAsync({
+        discordUsername: discordUsername.trim(),
+        discordId: discordId.trim(),
+      });
+      setSubmitted(true);
+      toast.success("تم استقبال طلبك! سيتم تفعيلك قريباً");
+      setTimeout(() => setLocation("/"), 3000);
+    } catch (error) {
+      console.error("Error:", error);
+      toast.error("حدث خطأ في إرسال الطلب");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   if (submitted) {
@@ -69,9 +93,27 @@ export default function ActivatePremium() {
                 value={discordUsername}
                 onChange={(e) => setDiscordUsername(e.target.value)}
                 className="bg-slate-800 border-slate-700"
+                disabled={isLoading}
               />
               <p className="text-xs text-slate-500 mt-2">
                 يمكنك العثور على اسمك في إعدادات Discord
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                معرف Discord (User ID)
+              </label>
+              <Input
+                type="text"
+                placeholder="مثال: 123456789"
+                value={discordId}
+                onChange={(e) => setDiscordId(e.target.value)}
+                className="bg-slate-800 border-slate-700"
+                disabled={isLoading}
+              />
+              <p className="text-xs text-slate-500 mt-2">
+                فعّل Developer Mode وانقر يمين على اسمك لنسخ المعرف
               </p>
             </div>
 
@@ -100,8 +142,9 @@ export default function ActivatePremium() {
               type="submit"
               className="w-full bg-red-600 hover:bg-red-700 text-white"
               size="lg"
+              disabled={isLoading}
             >
-              طلب التفعيل الفوري - $5
+              {isLoading ? "جاري الإرسال..." : "طلب التفعيل الفوري - $5"}
             </Button>
           </form>
 
