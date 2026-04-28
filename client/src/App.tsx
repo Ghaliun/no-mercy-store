@@ -10,6 +10,7 @@ import ActivateFree from "./pages/ActivateFree";
 import ActivatePremium from "./pages/ActivatePremium";
 import AdminPanel from "./pages/AdminPanel";
 import OwnerLogin from "./pages/OwnerLogin";
+import OwnerSetup from "./pages/OwnerSetup";
 import StaffLogin from "./pages/StaffLogin";
 import StaffDashboard from "./pages/StaffDashboard";
 
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/terms" component={Terms} />
       <Route path="/activate-free" component={ActivateFree} />
       <Route path="/activate-premium" component={ActivatePremium} />
+      <Route path="/owner/setup" component={OwnerSetup} />
       <Route path="/owner/login" component={OwnerLogin} />
       <Route path="/admin" component={AdminPanel} />
       <Route path="/staff/login" component={StaffLogin} />
