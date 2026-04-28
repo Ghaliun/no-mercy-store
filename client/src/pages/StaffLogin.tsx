@@ -5,12 +5,24 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { LogIn } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 
 export default function StaffLogin() {
   const [, setLocation] = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+
+  const loginMutation = trpc.staffAuth.login.useMutation({
+    onSuccess: (data) => {
+      // Set cookie for staff session
+      document.cookie = `staff_session=${data.staffId}; path=/; max-age=${7 * 24 * 60 * 60}`;
+      toast.success("تم تسجيل الدخول بنجاح");
+      setLocation("/staff/dashboard");
+    },
+    onError: (error) => {
+      toast.error("خطأ في تسجيل الدخول: " + error.message);
+    }
+  });
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,17 +32,10 @@ export default function StaffLogin() {
       return;
     }
 
-    setIsLoading(true);
-    try {
-      // محاكاة تسجيل الدخول
-      // في الواقع ستكون هناك استدعاء API
-      toast.success("تم تسجيل الدخول بنجاح");
-      setLocation("/staff/dashboard");
-    } catch (error) {
-      toast.error("خطأ في تسجيل الدخول");
-    } finally {
-      setIsLoading(false);
-    }
+    await loginMutation.mutateAsync({
+      email,
+      password
+    });
   };
 
   return (
@@ -55,7 +60,7 @@ export default function StaffLogin() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="bg-slate-800 border-slate-700"
-              disabled={isLoading}
+              disabled={loginMutation.isPending}
             />
           </div>
 
@@ -69,16 +74,16 @@ export default function StaffLogin() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="bg-slate-800 border-slate-700"
-              disabled={isLoading}
+              disabled={loginMutation.isPending}
             />
           </div>
 
           <Button 
             type="submit" 
             className="w-full bg-red-600 hover:bg-red-700"
-            disabled={isLoading}
+            disabled={loginMutation.isPending}
           >
-            {isLoading ? "جاري التسجيل..." : "تسجيل الدخول"}
+            {loginMutation.isPending ? "جاري التسجيل..." : "تسجيل الدخول"}
           </Button>
         </form>
 

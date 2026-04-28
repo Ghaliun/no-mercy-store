@@ -1,25 +1,98 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 import { LogOut, CheckCircle, XCircle, Clock } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 
 export default function StaffDashboard() {
   const [, setLocation] = useLocation();
-  const [requests, setRequests] = useState([
-    { id: 1, username: "user1", discordId: "123456", type: "free", status: "pending", createdAt: "2026-04-28" },
-    { id: 2, username: "user2", discordId: "789012", type: "premium", status: "pending", createdAt: "2026-04-28" },
-  ]);
+  const [staffId, setStaffId] = useState<number | null>(null);
+  const [requests, setRequests] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleApprove = (id: number) => {
-    setRequests(requests.map(r => r.id === id ? { ...r, status: "completed" } : r));
-    toast.success("تم قبول الطلب");
+  // Get staff ID from cookie
+  useEffect(() => {
+    const staffIdCookie = document.cookie
+      .split('; ')
+      .find(row => row.startsWith('staff_session='))
+      ?.split('=')[1];
+    
+    if (staffIdCookie) {
+      setStaffId(parseInt(staffIdCookie));
+    } else {
+      setLocation("/staff/login");
+    }
+  }, [setLocation]);
+
+  // Fetch activations
+  const { data: activations, isLoading: isLoadingActivations } = trpc.admin.activations.useQuery(
+    undefined,
+    { enabled: !!staffId }
+  );
+
+  useEffect(() => {
+    if (activations) {
+      setRequests(activations);
+      setLoading(false);
+    }
+  }, [activations]);
+
+  const updateActivationMutation = trpc.admin.updateActivation.useMutation({
+    onSuccess: () => {
+      // Refetch activations
+      if (activations) {
+        const updatedRequests = activations.map(r => r);
+        setRequests(updatedRequests);
+      }
+    },
+    onError: (error) => {
+      toast.error("حدث خطأ: " + error.message);
+    }
+  });
+
+  const handleApprove = async (id: number) => {
+    try {
+      await updateActivationMutation.mutateAsync({
+        id,
+        status: 'completed'
+      });
+      
+      // Update local state
+      setRequests(requests.map(r => r.id === id ? { ...r, status: "completed" } : r));
+      toast.success("تم قبول الطلب");
+    } catch (error) {
+      console.error('Error approving request:', error);
+    }
   };
 
-  const handleReject = (id: number) => {
-    setRequests(requests.map(r => r.id === id ? { ...r, status: "failed" } : r));
-    toast.success("تم رفض الطلب");
+  const handleReject = async (id: number) => {
+    try {
+      await updateActivationMutation.mutateAsync({
+        id,
+        status: 'failed'
+      });
+      
+      // Update local state
+      setRequests(requests.map(r => r.id === id ? { ...r, status: "failed" } : r));
+      toast.success("تم رفض الطلب");
+    } catch (error) {
+      console.error('Error rejecting request:', error);
+    }
+  };
+
+  const logoutMutation = trpc.staffAuth.logout.useMutation();
+
+  const handleLogout = async () => {
+    try {
+      await logoutMutation.mutateAsync();
+      document.cookie = 'staff_session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+      setLocation("/staff/login");
+      toast.success("تم تسجيل الخروج");
+    } catch (error) {
+      console.error('Error logging out:', error);
+    }
   };
 
   const pendingCount = requests.filter(r => r.status === "pending").length;
@@ -34,10 +107,7 @@ export default function StaffDashboard() {
           <h1 className="text-2xl font-bold text-red-500">لوحة الموظف</h1>
           <Button 
             variant="outline"
-            onClick={() => {
-              setLocation("/staff/login");
-              toast.success("تم تسجيل الخروج");
-            }}
+            onClick={handleLogout}
           >
             <LogOut className="w-4 h-4 mr-2" />
             تسجيل خروج
@@ -81,7 +151,9 @@ export default function StaffDashboard() {
         <Card className="bg-slate-900 border-slate-800 p-8">
           <h2 className="text-2xl font-bold text-white mb-6">الطلبات</h2>
           
-          {requests.length === 0 ? (
+          {loading || isLoadingActivations ? (
+            <p className="text-slate-400">جاري التحميل...</p>
+          ) : requests.length === 0 ? (
             <p className="text-slate-400">لا توجد طلبات</p>
           ) : (
             <div className="overflow-x-auto">
@@ -98,7 +170,7 @@ export default function StaffDashboard() {
                 <tbody>
                   {requests.map((request) => (
                     <tr key={request.id} className="border-b border-slate-800 hover:bg-slate-800/50">
-                      <td className="py-3 px-4 text-white">{request.username}</td>
+                      <td className="py-3 px-4 text-white">{request.discordUsername}</td>
                       <td className="py-3 px-4 text-slate-400">{request.discordId}</td>
                       <td className="py-3 px-4">
                         <span className={`px-3 py-1 rounded text-sm ${
@@ -127,15 +199,17 @@ export default function StaffDashboard() {
                               size="sm"
                               className="bg-green-600 hover:bg-green-700"
                               onClick={() => handleApprove(request.id)}
+                              disabled={updateActivationMutation.isPending}
                             >
-                              قبول
+                              {updateActivationMutation.isPending ? "جاري..." : "قبول"}
                             </Button>
                             <Button
                               size="sm"
                               variant="destructive"
                               onClick={() => handleReject(request.id)}
+                              disabled={updateActivationMutation.isPending}
                             >
-                              رفض
+                              {updateActivationMutation.isPending ? "جاري..." : "رفض"}
                             </Button>
                           </div>
                         )}
