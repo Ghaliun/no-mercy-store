@@ -13,7 +13,7 @@ import {
   getAllActivations,
 } from "./db";
 import { eq } from "drizzle-orm";
-import { staff, activations } from "../drizzle/schema";
+import { staff, activations, ownerPassword } from "../drizzle/schema";
 import bcrypt from "bcryptjs";
 
 const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
@@ -258,6 +258,77 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         return { success: true, message: 'Password changed successfully' };
+      }),
+  }),
+
+  ownerAuth: router({
+    login: publicProcedure
+      .input(z.object({
+        password: z.string(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        try {
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+
+          const ownerPass = await db.select().from(ownerPassword).limit(1);
+          if (ownerPass.length === 0) {
+            throw new TRPCError({ 
+              code: 'UNAUTHORIZED', 
+              message: 'Owner password not configured' 
+            });
+          }
+
+          const isValid = await bcrypt.compare(input.password, ownerPass[0].passwordHash);
+          if (!isValid) {
+            throw new TRPCError({ 
+              code: 'UNAUTHORIZED', 
+              message: 'Invalid password' 
+            });
+          }
+
+          // Set session cookie
+          const sessionToken = Math.random().toString(36).substring(2);
+          const cookieOptions = getSessionCookieOptions(ctx.req);
+          ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: 7 * 24 * 60 * 60 * 1000 });
+
+          return { success: true, message: 'Logged in as owner' };
+        } catch (error) {
+          console.error('[Owner Login Error]', error);
+          if (error instanceof TRPCError) throw error;
+          throw new TRPCError({ 
+            code: 'INTERNAL_SERVER_ERROR', 
+            message: 'Login failed' 
+          });
+        }
+      }),
+
+    setPassword: publicProcedure
+      .input(z.object({
+        password: z.string().min(6),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+
+          const passwordHash = await bcrypt.hash(input.password, 10);
+          
+          const existing = await db.select().from(ownerPassword).limit(1);
+          if (existing.length > 0) {
+            await db.update(ownerPassword).set({ passwordHash });
+          } else {
+            await db.insert(ownerPassword).values({ passwordHash });
+          }
+
+          return { success: true, message: 'Password set successfully' };
+        } catch (error) {
+          console.error('[Set Owner Password Error]', error);
+          throw new TRPCError({ 
+            code: 'INTERNAL_SERVER_ERROR', 
+            message: 'Failed to set password' 
+          });
+        }
       }),
   }),
 
