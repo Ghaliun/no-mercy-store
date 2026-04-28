@@ -81,6 +81,51 @@ export const appRouter = router({
       }),
   }),
 
+  discord: router({
+    assignRole: publicProcedure
+      .input(z.object({
+        discordId: z.string(),
+        roleType: z.enum(['visitor', 'premium']),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          const visitorRoleId = process.env.DISCORD_VISITOR_ROLE_ID;
+          const premiumRoleId = process.env.DISCORD_PREMIUM_ROLE_ID;
+          const guildId = process.env.DISCORD_GUILD_ID;
+          const botToken = process.env.DISCORD_BOT_TOKEN;
+
+          if (!visitorRoleId || !premiumRoleId || !guildId || !botToken) {
+            throw new Error('Discord configuration missing');
+          }
+
+          const roleId = input.roleType === 'visitor' ? visitorRoleId : premiumRoleId;
+          const url = `https://discord.com/api/v10/guilds/${guildId}/members/${input.discordId}/roles/${roleId}`;
+
+          const response = await fetch(url, {
+            method: 'PUT',
+            headers: {
+              'Authorization': `Bot ${botToken}`,
+              'Content-Type': 'application/json',
+            },
+          });
+
+          if (!response.ok) {
+            const error = await response.text();
+            console.error('[Discord API Error]', error);
+            throw new Error(`Failed to assign role: ${response.status}`);
+          }
+
+          return { success: true, message: `Role ${input.roleType} assigned successfully` };
+        } catch (error) {
+          console.error('[Assign Role Error]', error);
+          throw new TRPCError({ 
+            code: 'INTERNAL_SERVER_ERROR', 
+            message: error instanceof Error ? error.message : 'Failed to assign role' 
+          });
+        }
+      }),
+  }),
+
   admin: router({
     activations: adminProcedure.query(async () => {
       try {
@@ -98,7 +143,38 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         try {
+          const activation = await getActivationById(input.id);
+          if (!activation) throw new Error('Activation not found');
+
           await updateActivation(input.id, { status: input.status });
+
+          // إذا تم القبول، أعطِ الرتبة في Discord
+          if (input.status === 'completed') {
+            const roleType = activation.type === 'free' ? 'visitor' : 'premium';
+            try {
+              const visitorRoleId = process.env.DISCORD_VISITOR_ROLE_ID;
+              const premiumRoleId = process.env.DISCORD_PREMIUM_ROLE_ID;
+              const guildId = process.env.DISCORD_GUILD_ID;
+              const botToken = process.env.DISCORD_BOT_TOKEN;
+
+              if (visitorRoleId && premiumRoleId && guildId && botToken) {
+                const roleId = roleType === 'visitor' ? visitorRoleId : premiumRoleId;
+                const url = `https://discord.com/api/v10/guilds/${guildId}/members/${activation.discordId}/roles/${roleId}`;
+
+                await fetch(url, {
+                  method: 'PUT',
+                  headers: {
+                    'Authorization': `Bot ${botToken}`,
+                    'Content-Type': 'application/json',
+                  },
+                });
+              }
+            } catch (discordError) {
+              console.error('[Discord Role Assignment Error]', discordError);
+              // لا نرمي خطأ هنا لأن الطلب تم قبوله بنجاح
+            }
+          }
+
           return { success: true };
         } catch (error) {
           console.error('[Update Activation Error]', error);
