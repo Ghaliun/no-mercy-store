@@ -9,13 +9,13 @@ import { trpc } from "@/lib/trpc";
 
 export default function OwnerLogin() {
   const [, setLocation] = useLocation();
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [accessCode, setAccessCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
 
-  // Access code - change this to your secret code
-  const OWNER_ACCESS_CODE = "no-mercy-owner-2024";
+  // Owner credentials
+  const OWNER_USERNAME = "Ghaliun";
+  const OWNER_PASSWORD = "mghaliun#55";
 
   const loginMutation = trpc.ownerAuth.login.useMutation({
     onSuccess: () => {
@@ -27,31 +27,23 @@ export default function OwnerLogin() {
     },
   });
 
-  const handleAccessCodeSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (accessCode === OWNER_ACCESS_CODE) {
-      setShowPasswordForm(true);
-      setAccessCode("");
-    } else {
-      toast.error("رمز الوصول غير صحيح");
-      setAccessCode("");
-    }
-  };
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!password) {
-      toast.error("الرجاء إدخال كلمة المرور");
+    if (!username || !password) {
+      toast.error("الرجاء إدخال اسم المستخدم وكلمة المرور");
       return;
     }
 
-    setIsLoading(true);
-    try {
-      await loginMutation.mutateAsync({ password });
-    } finally {
-      setIsLoading(false);
+    if (username === OWNER_USERNAME && password === OWNER_PASSWORD) {
+      setIsLoading(true);
+      try {
+        await loginMutation.mutateAsync({ password });
+      } finally {
+        setIsLoading(false);
+      }
+    } else {
+      toast.error("اسم المستخدم أو كلمة المرور غير صحيحة");
     }
   };
 
@@ -71,62 +63,43 @@ export default function OwnerLogin() {
           </div>
 
           {/* Form */}
-          {!showPasswordForm ? (
-            <form onSubmit={handleAccessCodeSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  رمز الوصول
-                </label>
-                <Input
-                  type="password"
-                  placeholder="أدخل رمز الوصول"
-                  value={accessCode}
-                  onChange={(e) => setAccessCode(e.target.value)}
-                  className="bg-slate-800 border-slate-700"
-                />
-              </div>
-
-              <Button
-                type="submit"
-                className="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2"
-              >
-                التحقق
-              </Button>
-            </form>
-          ) : (
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  كلمة المرور
-                </label>
-                <Input
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="bg-slate-800 border-slate-700"
-                  disabled={isLoading}
-                />
-              </div>
-
-              <Button
-                type="submit"
-                className="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2"
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                اسم المستخدم
+              </label>
+              <Input
+                type="text"
+                placeholder="أدخل اسم المستخدم"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="bg-slate-800 border-slate-700"
                 disabled={isLoading}
-              >
-                {isLoading ? "جاري تسجيل الدخول..." : "تسجيل دخول"}
-              </Button>
+              />
+            </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => setShowPasswordForm(false)}
-              >
-                العودة
-              </Button>
-            </form>
-          )}
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                كلمة المرور
+              </label>
+              <Input
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="bg-slate-800 border-slate-700"
+                disabled={isLoading}
+              />
+            </div>
+
+            <Button
+              type="submit"
+              className="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2"
+              disabled={isLoading}
+            >
+              {isLoading ? "جاري تسجيل الدخول..." : "تسجيل دخول"}
+            </Button>
+          </form>
 
           {/* Footer */}
           <p className="text-center text-slate-400 text-sm mt-6">
