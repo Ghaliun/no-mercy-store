@@ -6,6 +6,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import ActivateFree from "./pages/ActivateFree";
+import ActivatePremium from "./pages/ActivatePremium";
 import Terms from "./pages/Terms";
 import AdminDashboard from "./pages/AdminDashboard";
 
@@ -14,6 +15,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/activate/free" component={ActivateFree} />
+      <Route path="/activate/premium" component={ActivatePremium} />
       <Route path="/terms" component={Terms} />
       <Route path="/admin/dashboard" component={AdminDashboard} />
       <Route path="/404" component={NotFound} />

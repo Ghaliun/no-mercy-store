@@ -3,7 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import { getLoginUrl } from "@/const";
-import { Gift } from "lucide-react";
+import { Gift, Zap } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 
@@ -72,14 +72,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Activation Section */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid md:grid-cols-1 gap-8">
-          {/* Free Activation Card */}
+      {/* Activation Options Section */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="grid md:grid-cols-2 gap-8">
+          {/* Normal Activation Card */}
           <div className="bg-slate-800/50 border border-green-600/30 rounded-lg p-8 space-y-6 hover:border-green-600/60 transition">
             <div className="flex items-center gap-3">
               <Gift className="w-8 h-8 text-green-500" />
-              <h2 className="text-3xl font-bold">تفعيل مجاني</h2>
+              <h2 className="text-3xl font-bold">تفعيل عادي</h2>
             </div>
             
             <div className="space-y-3">
@@ -106,7 +106,42 @@ export default function Home() {
               onClick={() => setLocation("/activate/free")}
               className="w-full bg-green-600 hover:bg-green-700 text-lg py-6"
             >
-              طلب التفعيل المجاني
+              طلب التفعيل العادي
+            </Button>
+          </div>
+
+          {/* Premium Activation Card */}
+          <div className="bg-slate-800/50 border border-red-600/30 rounded-lg p-8 space-y-6 hover:border-red-600/60 transition">
+            <div className="flex items-center gap-3">
+              <Zap className="w-8 h-8 text-red-600" />
+              <h2 className="text-3xl font-bold">تفعيل فوري</h2>
+            </div>
+            
+            <div className="space-y-3">
+              <p className="text-gray-400">احصل على رتبة مميزة فوراً</p>
+              <div className="text-4xl font-bold text-red-600">$5</div>
+            </div>
+
+            <ul className="space-y-2 text-gray-300">
+              <li className="flex gap-2">
+                <span className="text-red-500">✓</span>
+                <span>رتبة Premium مميزة</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="text-red-500">✓</span>
+                <span>تفعيل فوري بدون انتظار</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="text-red-500">✓</span>
+                <span>الدفع عبر تكيت Discord</span>
+              </li>
+            </ul>
+
+            <Button
+              onClick={() => setLocation("/activate/premium")}
+              className="w-full bg-red-600 hover:bg-red-700 text-lg py-6"
+            >
+              طلب التفعيل الفوري
             </Button>
           </div>
         </div>
@@ -117,7 +152,7 @@ export default function Home() {
         <div className="bg-slate-800/30 border border-slate-700 rounded-lg p-8 space-y-4">
           <h3 className="text-xl font-bold text-red-500">معلومات مهمة</h3>
           <ul className="space-y-2 text-gray-300 text-sm">
-            <li>• التفعيل فوري وسهل - أدخل بيانات Discord فقط</li>
+            <li>• التفعيل سهل - أدخل بيانات Discord فقط</li>
             <li>• المنتج غير قابل للاسترجاع</li>
             <li>• تفعيل واحد لكل حساب Discord</li>
             <li>• للمزيد من التفاصيل، اقرأ <Button onClick={() => setLocation("/terms")} variant="link" className="p-0 h-auto text-red-500">القوانين والشروط</Button></li>

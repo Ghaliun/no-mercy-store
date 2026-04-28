@@ -47,9 +47,10 @@ export const appRouter = router({
           });
           return { success: true };
         } catch (error) {
+          console.error('[Activation Error]', error);
           throw new TRPCError({ 
             code: 'INTERNAL_SERVER_ERROR', 
-            message: 'Failed to create activation' 
+            message: error instanceof Error ? error.message : 'Failed to create activation' 
           });
         }
       }),
